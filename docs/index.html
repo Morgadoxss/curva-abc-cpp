@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Motor de Curva ABC & Ponto de Pedido — C++20</title>
+  <style>
+    :root{--bg:#f4f6fa;--card:#fff;--ink:#141b2d;--muted:#58657e;--line:#dce2ec;--accent:#4338ca;--a:#4338ca;--b:#0284c7;--c:#64748b;--bad:#b91c1c;--bad-bg:#fee2e2;--warn:#a16207;--warn-bg:#fef9c3;--ok:#15803d;--ok-bg:#dcfce7;--exc:#6d28d9;--exc-bg:#ede9fe}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+    .wrap{max-width:1260px;margin:0 auto;padding:18px 18px 48px}
+    nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14px;margin-bottom:18px}
+    nav a{color:var(--accent);text-decoration:none;font-weight:700}
+    nav a:hover{text-decoration:underline}
+    .ext{display:flex;gap:14px}
+    .kicker{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:0 0 4px}
+    h1{font-size:clamp(24px,4vw,36px);margin:0 0 6px;line-height:1.15}
+    .sub{margin:0 0 14px;color:var(--muted);max-width:84ch}
+    .bench{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;background:#141b2d;color:#fff;padding:14px;border-radius:10px}
+    .bench .l{font-size:11.5px;color:#b8c3dc;text-transform:uppercase;letter-spacing:.04em}
+    .bench .v{font-size:clamp(18px,2.4vw,26px);font-weight:800;margin-top:2px;white-space:nowrap}
+    .controls{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr auto;gap:10px;background:var(--card);border:1px solid var(--line);padding:12px;border-radius:8px;margin-bottom:12px}
+    label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    select,input,button{font:inherit;min-height:36px}
+    select,input{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+    .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:0 14px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+    .kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px}
+    .kpi.a{border-left-color:var(--a)}.kpi.b{border-left-color:var(--b)}.kpi.c{border-left-color:var(--c)}.kpi.bad{border-left-color:var(--bad)}
+    .kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+    .kpi .v{font-size:clamp(20px,2.6vw,28px);font-weight:800;margin:2px 0;white-space:nowrap}
+    .kpi .s{font-size:12px;color:var(--muted)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;min-width:0}
+    .card h2{font-size:15px;margin:0 0 8px}
+    .table-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    .table-head h2{margin:0}
+    .table-scroll{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);background:#f8fafc;padding:8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+    td{padding:8px 7px;border-bottom:1px solid var(--line)}
+    td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+    .cls-A{background:#e0e7ff;color:#3730a3}.cls-B{background:#e0f2fe;color:#0369a1}.cls-C{background:#f1f5f9;color:#475569}
+    .st-Crítico{background:var(--bad-bg);color:var(--bad)}.st-Repor{background:var(--warn-bg);color:var(--warn)}.st-Adequado{background:var(--ok-bg);color:var(--ok)}.st-Excesso{background:var(--exc-bg);color:var(--exc)}
+    .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+    .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+    footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+    @media(max-width:1000px){.controls{grid-template-columns:1fr 1fr 1fr}.bench,.kpis{grid-template-columns:1fr 1fr}}
+    @media(max-width:560px){.controls,.bench,.kpis{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav aria-label="Navegação">
+      <a href="https://morgadoxss.github.io/portfolio/">← Voltar ao portfólio</a>
+      <div class="ext">
+        <a href="https://github.com/Morgadoxss/curva-abc-cpp" target="_blank" rel="noreferrer">Código C++20 ↗</a>
+        <a href="https://github.com/Morgadoxss" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </div>
+    </nav>
+    <p class="kicker">C++20 · CMake · CTest · Curva ABC · Benchmark Real</p>
+    <h1>Motor de Curva ABC &amp; Ponto de Pedido</h1>
+    <p class="sub">Saída real processada em <strong>C++20</strong> (compilado com <code>-O3</code>): analisa movimentações diárias, classifica itens em Curva A/B/C (80/15/5%) e calcula estoque de segurança (<code>Z × σ × √L</code>) e ponto de reposição. Ajuste o nível de serviço e o multiplicador de lead time para simular cenários em tempo real. Dados fictícios.</p>
+
+    <section class="bench" aria-label="Benchmark real C++20">
+      <div><div class="l">Linhas processadas (CSV)</div><div class="v" id="b-rows">-</div></div>
+      <div><div class="l">Tempo total (parse + ABC)</div><div class="v" id="b-total">-</div></div>
+      <div><div class="l">Vazão real</div><div class="v" id="b-rate">-</div></div>
+      <div><div class="l">Cálculo puro (ABC + σ)</div><div class="v" id="b-comp">-</div></div>
+    </section>
+
+    <div class="controls">
+      <div><label for="f-search">Buscar SKU / Item</label><input id="f-search" type="search" placeholder="Ex.: barrilha, EP-001..." /></div>
+      <div><label for="f-cls">Classe ABC</label><select id="f-cls"><option value="all">Todas</option><option value="A">Classe A (80%)</option><option value="B">Classe B (15%)</option><option value="C">Classe C (5%)</option></select></div>
+      <div><label for="f-cat">Categoria</label><select id="f-cat"><option value="all">Todas</option></select></div>
+      <div><label for="f-st">Status</label><select id="f-st"><option value="all">Todos</option><option value="Crítico">Crítico</option><option value="Repor">Repor</option><option value="Adequado">Adequado</option><option value="Excesso">Excesso</option></select></div>
+      <div><label for="f-z">Nível de serviço (Z)</label><select id="f-z"><option value="1.28">90% (Z=1,28)</option><option value="1.65" selected>95% (Z=1,65)</option><option value="2.05">98% (Z=2,05)</option><option value="2.33">99% (Z=2,33)</option></select></div>
+      <div><label for="f-lt">Lead time ×</label><select id="f-lt"><option value="1" selected>1,0×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2,0×</option></select></div>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi a"><div class="l">Classe A</div><div class="v" id="k-a">0</div><div class="s" id="k-as">SKUs · ~80% do valor</div></div>
+      <div class="kpi b"><div class="l">Classe B</div><div class="v" id="k-b">0</div><div class="s" id="k-bs">SKUs · ~15% do valor</div></div>
+      <div class="kpi c"><div class="l">Classe C</div><div class="v" id="k-c">0</div><div class="s" id="k-cs">SKUs · ~5% do valor</div></div>
+      <div class="kpi bad"><div class="l">Pedem ação (Crítico / Repor)</div><div class="v" id="k-act">0</div><div class="s" id="k-val">R$ 0</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Gráfico de Pareto — Top 20 itens por valor de consumo anual</h2>
+      <div id="pareto"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--a)"></span>Classe A</span>
+        <span><span class="sw" style="background:var(--b)"></span>Classe B</span>
+        <span><span class="sw" style="background:var(--c)"></span>Classe C</span>
+        <span><span class="sw" style="background:#ea580c;height:3px;vertical-align:middle"></span>% Acumulado (guias 80% e 95%)</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <h2>Itens classificados e ponto de reposição</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="row-count" class="pill cls-C">0 SKUs</span>
+          <button type="button" class="btn primary" id="btn-csv">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>SKU</th><th>Item</th><th>Categoria</th><th>Classe</th><th class="num">Valor/ano</th><th class="num">% Acum.</th><th class="num">Est. Seg.</th><th class="num">Ponto Pedido</th><th class="num">Atual</th><th class="num">Cobertura</th><th>Status</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>Relatório gerado automaticamente por <strong>curva_abc</strong> (C++20 / CMake) usando dados fictícios. Fórmulas: ES = Z × σ × √L e PP = d × L + ES.</footer>
+  </main>
+  <script>
+    const DATA = [{"sku":"MP-002","nome":"Barrilha soda calcinada (t)","categoria":"Matéria-prima","classe":"A","custo":2150.0000,"lead":12,"estoque":34.0000,"consumoAnual":2162.6120,"valorAnual":4649615.8000,"share":21.6089,"acum":21.6089,"mediaDia":5.9250,"desvioDia":0.7945,"es":4.5409,"pp":75.6405,"cob":5.7384,"status":"Repor"},{"sku":"MP-001","nome":"Areia sílica lavada (t)","categoria":"Matéria-prima","classe":"A","custo":185.0000,"lead":5,"estoque":92.0000,"consumoAnual":16364.6512,"valorAnual":3027460.4720,"share":14.0700,"acum":35.6789,"mediaDia":44.8347,"desvioDia":6.1168,"es":22.5678,"pp":246.7412,"cob":2.0520,"status":"Repor"},{"sku":"EM-001","nome":"Colmeia divisora 24 copos","categoria":"Embalagens","classe":"A","custo":2.4000,"lead":8,"estoque":9200.0000,"consumoAnual":693388.2245,"valorAnual":1664131.7388,"share":7.7340,"acum":43.4129,"mediaDia":1899.6938,"desvioDia":259.2660,"es":1209.9699,"pp":16407.5200,"cob":4.8429,"status":"Repor"},{"sku":"EM-002","nome":"Caixa ondulada 12 taças","categoria":"Embalagens","classe":"A","custo":3.8500,"lead":8,"estoque":6400.0000,"consumoAnual":371723.8025,"valorAnual":1431136.6396,"share":6.6511,"acum":50.0640,"mediaDia":1018.4214,"desvioDia":140.2937,"es":654.7373,"pp":8802.1083,"cob":6.2842,"status":"Repor"},{"sku":"MP-006","nome":"Caco de vidro reciclado (t)","categoria":"Matéria-prima","classe":"A","custo":112.0000,"lead":4,"estoque":125.0000,"consumoAnual":11092.4584,"valorAnual":1242355.3408,"share":5.7738,"acum":55.8378,"mediaDia":30.3903,"desvioDia":4.1923,"es":13.8345,"pp":135.3957,"cob":4.1132,"status":"Repor"},{"sku":"MP-003","nome":"Calcário calcítico moído (t)","categoria":"Matéria-prima","classe":"A","custo":142.0000,"lead":6,"estoque":48.0000,"consumoAnual":6659.3752,"valorAnual":945631.2784,"share":4.3948,"acum":60.2326,"mediaDia":18.2449,"desvioDia":2.5862,"es":10.4525,"pp":119.9217,"cob":2.6309,"status":"Repor"},{"sku":"MP-004","nome":"Dolomita granulada (t)","categoria":"Matéria-prima","classe":"A","custo":168.0000,"lead":7,"estoque":36.0000,"consumoAnual":5240.8327,"valorAnual":880459.8936,"share":4.0919,"acum":64.3245,"mediaDia":14.3584,"desvioDia":1.8384,"es":8.0255,"pp":108.5346,"cob":2.5072,"status":"Repor"},{"sku":"MP-005","nome":"Feldspato potássico (t)","categoria":"Matéria-prima","classe":"A","custo":510.0000,"lead":14,"estoque":14.0000,"consumoAnual":1556.9078,"valorAnual":794022.9780,"share":3.6902,"acum":68.0147,"mediaDia":4.2655,"desvioDia":0.6002,"es":3.7054,"pp":63.4224,"cob":3.2821,"status":"Repor"},{"sku":"EM-004","nome":"Pallet PBR madeira tratada","categoria":"Embalagens","classe":"A","custo":68.0000,"lead":7,"estoque":195.0000,"consumoAnual":11430.0647,"valorAnual":777244.3996,"share":3.6122,"acum":71.6269,"mediaDia":31.3152,"desvioDia":4.3475,"es":18.9790,"pp":238.1857,"cob":6.2270,"status":"Repor"},{"sku":"EM-006","nome":"Divisora papelão para pratos","categoria":"Embalagens","classe":"A","custo":1.9500,"lead":9,"estoque":8500.0000,"consumoAnual":330323.0756,"valorAnual":644129.9974,"share":2.9936,"acum":74.6205,"mediaDia":904.9947,"desvioDia":126.1051,"es":624.2203,"pp":8769.1729,"cob":9.3923,"status":"Repor"},{"sku":"EC-002","nome":"Taça vinho 380ml kit 6","categoria":"E-commerce","classe":"A","custo":84.9000,"lead":6,"estoque":210.0000,"consumoAnual":6597.3015,"valorAnual":560110.8974,"share":2.6031,"acum":77.2235,"mediaDia":18.0748,"desvioDia":2.6050,"es":10.5284,"pp":118.9771,"cob":11.6184,"status":"Adequado"},{"sku":"EM-003","nome":"Caixa reforçada assadeiras","categoria":"Embalagens","classe":"A","custo":5.6000,"lead":10,"estoque":2900.0000,"consumoAnual":97049.9539,"valorAnual":543479.7418,"share":2.5258,"acum":79.7493,"mediaDia":265.8903,"desvioDia":36.6367,"es":191.1617,"pp":2850.0645,"cob":10.9068,"status":"Adequado"},{"sku":"EC-005","nome":"Kit 4 potes vidro herméticos","categoria":"E-commerce","classe":"B","custo":119.0000,"lead":9,"estoque":130.0000,"consumoAnual":4052.2778,"valorAnual":482221.0582,"share":2.2411,"acum":81.9904,"mediaDia":11.1021,"desvioDia":1.5481,"es":7.6629,"pp":107.5821,"cob":11.7095,"status":"Adequado"},{"sku":"MP-007","nome":"Sulfato de sódio (t)","categoria":"Matéria-prima","classe":"B","custo":980.0000,"lead":15,"estoque":6.0000,"consumoAnual":407.5044,"valorAnual":399354.3120,"share":1.8560,"acum":83.8464,"mediaDia":1.1165,"desvioDia":0.1460,"es":0.9331,"pp":17.6799,"cob":5.3742,"status":"Repor"},{"sku":"EM-009","nome":"Etiqueta térmica 100x150 (rolo)","categoria":"Embalagens","classe":"B","custo":24.5000,"lead":4,"estoque":160.0000,"consumoAnual":15462.9047,"valorAnual":378841.1651,"share":1.7606,"acum":85.6071,"mediaDia":42.3641,"desvioDia":5.8958,"es":19.4562,"pp":188.9127,"cob":3.7768,"status":"Repor"},{"sku":"EC-003","nome":"Assadeira vidro retangular 3,5L","categoria":"E-commerce","classe":"B","custo":69.9000,"lead":6,"estoque":290.0000,"consumoAnual":5173.0552,"valorAnual":361596.5585,"share":1.6805,"acum":87.2876,"mediaDia":14.1728,"desvioDia":1.9476,"es":7.8716,"pp":92.9082,"cob":20.4618,"status":"Adequado"},{"sku":"EM-005","nome":"Filme stretch 500mm 25 micras","categoria":"Embalagens","classe":"B","custo":54.0000,"lead":5,"estoque":110.0000,"consumoAnual":5976.8295,"valorAnual":322748.7930,"share":1.5000,"acum":88.7875,"mediaDia":16.3749,"desvioDia":2.1082,"es":7.7782,"pp":89.6526,"cob":6.7176,"status":"Adequado"},{"sku":"EC-001","nome":"Conjunto 6 copos americano","categoria":"E-commerce","classe":"B","custo":29.9000,"lead":5,"estoque":420.0000,"consumoAnual":10416.1179,"valorAnual":311441.9252,"share":1.4474,"acum":90.2350,"mediaDia":28.5373,"desvioDia":4.0382,"es":14.8992,"pp":157.5857,"cob":14.7176,"status":"Adequado"},{"sku":"EC-004","nome":"Lasanheira vidro com tampa","categoria":"E-commerce","classe":"B","custo":92.0000,"lead":8,"estoque":95.0000,"consumoAnual":2761.1280,"valorAnual":254023.7760,"share":1.1806,"acum":91.4155,"mediaDia":7.5647,"desvioDia":1.0191,"es":4.7562,"pp":65.2741,"cob":12.5583,"status":"Adequado"},{"sku":"EC-006","nome":"Tigela multiuso 2,4L","categoria":"E-commerce","classe":"B","custo":41.5000,"lead":5,"estoque":360.0000,"consumoAnual":5953.1350,"valorAnual":247055.1025,"share":1.1482,"acum":92.5637,"mediaDia":16.3100,"desvioDia":2.2653,"es":8.3578,"pp":89.9076,"cob":22.0724,"status":"Adequado"},{"sku":"EC-010","nome":"Saladeira vidro 3L","categoria":"E-commerce","classe":"B","custo":62.0000,"lead":7,"estoque":115.0000,"consumoAnual":2966.2695,"valorAnual":183908.7090,"share":0.8547,"acum":93.4184,"mediaDia":8.1268,"desvioDia":1.1121,"es":4.8550,"pp":61.7423,"cob":14.1508,"status":"Adequado"},{"sku":"EC-008","nome":"Jarra de vidro 1,5L","categoria":"E-commerce","classe":"B","custo":54.0000,"lead":7,"estoque":240.0000,"consumoAnual":2233.9523,"valorAnual":120633.4242,"share":0.5606,"acum":93.9790,"mediaDia":6.1204,"desvioDia":0.8101,"es":3.5367,"pp":46.3796,"cob":39.2130,"status":"Adequado"},{"sku":"MN-004","nome":"Sensor óptico linha inspeção","categoria":"Manutenção","classe":"B","custo":490.0000,"lead":20,"estoque":4.0000,"consumoAnual":241.2796,"valorAnual":118227.0040,"share":0.5495,"acum":94.5285,"mediaDia":0.6610,"desvioDia":0.0886,"es":0.6541,"pp":13.8749,"cob":6.0511,"status":"Repor"},{"sku":"EC-009","nome":"Copo long drink 320ml kit 6","categoria":"E-commerce","classe":"B","custo":44.0000,"lead":5,"estoque":290.0000,"consumoAnual":2615.6653,"valorAnual":115089.2732,"share":0.5349,"acum":95.0634,"mediaDia":7.1662,"desvioDia":0.9842,"es":3.6311,"pp":39.4621,"cob":40.4677,"status":"Adequado"},{"sku":"EP-004","nome":"Bota segurança biqueira composite","categoria":"EPI","classe":"C","custo":148.0000,"lead":10,"estoque":26.0000,"consumoAnual":704.8997,"valorAnual":104325.1556,"share":0.4848,"acum":95.5482,"mediaDia":1.9312,"desvioDia":0.2613,"es":1.3635,"pp":20.6758,"cob":13.4629,"status":"Adequado"},{"sku":"EP-010","nome":"Avental raspa solda/forno","categoria":"EPI","classe":"C","custo":78.0000,"lead":9,"estoque":14.0000,"consumoAnual":1207.0775,"valorAnual":94152.0450,"share":0.4376,"acum":95.9858,"mediaDia":3.3071,"desvioDia":0.4606,"es":2.2800,"pp":32.0435,"cob":4.2334,"status":"Repor"},{"sku":"EP-009","nome":"Respirador semifacial","categoria":"EPI","classe":"C","custo":92.0000,"lead":12,"estoque":8.0000,"consumoAnual":956.1556,"valorAnual":87966.3152,"share":0.4088,"acum":96.3946,"mediaDia":2.6196,"desvioDia":0.3961,"es":2.2641,"pp":33.6993,"cob":3.0539,"status":"Repor"},{"sku":"EM-008","nome":"Papel kraft forro de pallet (kg)","categoria":"Embalagens","classe":"C","custo":6.2000,"lead":6,"estoque":950.0000,"consumoAnual":12920.3009,"valorAnual":80105.8656,"share":0.3723,"acum":96.7669,"mediaDia":35.3981,"desvioDia":4.6181,"es":18.6647,"pp":231.0532,"cob":26.8376,"status":"Adequado"},{"sku":"EM-010","nome":"Cantoneira de papelão 1,2m","categoria":"Embalagens","classe":"C","custo":4.1000,"lead":7,"estoque":1400.0000,"consumoAnual":18183.1182,"valorAnual":74550.7846,"share":0.3465,"acum":97.1134,"mediaDia":49.8168,"desvioDia":6.5885,"es":28.7621,"pp":377.4794,"cob":28.1030,"status":"Adequado"},{"sku":"EM-007","nome":"Fita adesiva acrílica 48x100","categoria":"Embalagens","classe":"C","custo":6.9000,"lead":4,"estoque":480.0000,"consumoAnual":10437.7819,"valorAnual":72020.6951,"share":0.3347,"acum":97.4481,"mediaDia":28.5967,"desvioDia":3.8978,"es":12.8626,"pp":127.2492,"cob":16.7852,"status":"Adequado"},{"sku":"EC-007","nome":"Prato fundo Duralex unidade","categoria":"E-commerce","classe":"C","custo":15.9000,"lead":5,"estoque":880.0000,"consumoAnual":3689.0764,"valorAnual":58656.3148,"share":0.2726,"acum":97.7207,"mediaDia":10.1071,"desvioDia":1.3528,"es":4.9912,"pp":55.5265,"cob":87.0679,"status":"Excesso"},{"sku":"MN-006","nome":"Óleo hidráulico ISO 68 (20L)","categoria":"Manutenção","classe":"C","custo":390.0000,"lead":6,"estoque":9.0000,"consumoAnual":148.2012,"valorAnual":57798.4680,"share":0.2686,"acum":97.9893,"mediaDia":0.4060,"desvioDia":0.0557,"es":0.2251,"pp":2.6613,"cob":22.1658,"status":"Adequado"},{"sku":"MP-008","nome":"Descolorante mineral selênio (kg)","categoria":"Matéria-prima","classe":"C","custo":240.0000,"lead":21,"estoque":18.0000,"consumoAnual":240.4809,"valorAnual":57715.4160,"share":0.2682,"acum":98.2575,"mediaDia":0.6589,"desvioDia":0.0860,"es":0.6506,"pp":14.4865,"cob":27.3203,"status":"Adequado"},{"sku":"EP-001","nome":"Óculos proteção incolor CA","categoria":"EPI","classe":"C","custo":14.5000,"lead":4,"estoque":120.0000,"consumoAnual":3324.4561,"valorAnual":48204.6135,"share":0.2240,"acum":98.4816,"mediaDia":9.1081,"desvioDia":1.2223,"es":4.0336,"pp":40.4660,"cob":13.1751,"status":"Adequado"},{"sku":"MN-003","nome":"Válvula solenoide pneumática","categoria":"Manutenção","classe":"C","custo":320.0000,"lead":18,"estoque":5.0000,"consumoAnual":148.1965,"valorAnual":47422.8800,"share":0.2204,"acum":98.7020,"mediaDia":0.4060,"desvioDia":0.0562,"es":0.3935,"pp":7.7018,"cob":12.3147,"status":"Repor"},{"sku":"EP-002","nome":"Luva vaqueta empilhadeira","categoria":"EPI","classe":"C","custo":29.9000,"lead":5,"estoque":52.0000,"consumoAnual":1553.2561,"valorAnual":46442.3574,"share":0.2158,"acum":98.9178,"mediaDia":4.2555,"desvioDia":0.6039,"es":2.2279,"pp":23.5054,"cob":12.2195,"status":"Adequado"},{"sku":"MN-005","nome":"Termopar tipo S forno","categoria":"Manutenção","classe":"C","custo":860.0000,"lead":25,"estoque":2.0000,"consumoAnual":52.1464,"valorAnual":44845.9040,"share":0.2084,"acum":99.1262,"mediaDia":0.1429,"desvioDia":0.0181,"es":0.1492,"pp":3.7208,"cob":13.9990,"status":"Repor"},{"sku":"MN-001","nome":"Rolamento eixo forno 6208","categoria":"Manutenção","classe":"C","custo":135.0000,"lead":14,"estoque":18.0000,"consumoAnual":236.8631,"valorAnual":31976.5185,"share":0.1486,"acum":99.2748,"mediaDia":0.6489,"desvioDia":0.0908,"es":0.5605,"pp":9.6457,"cob":27.7375,"status":"Adequado"},{"sku":"EP-005","nome":"Protetor solar FPS 50 (200ml)","categoria":"EPI","classe":"C","custo":32.0000,"lead":4,"estoque":38.0000,"consumoAnual":962.2104,"valorAnual":30790.7328,"share":0.1431,"acum":99.4179,"mediaDia":2.6362,"desvioDia":0.3557,"es":1.1738,"pp":11.7185,"cob":14.4147,"status":"Adequado"},{"sku":"MN-002","nome":"Correia transportadora V-B52","categoria":"Manutenção","classe":"C","custo":89.0000,"lead":10,"estoque":14.0000,"consumoAnual":331.8306,"valorAnual":29532.9234,"share":0.1373,"acum":99.5552,"mediaDia":0.9091,"desvioDia":0.1198,"es":0.6249,"pp":9.7162,"cob":15.3994,"status":"Adequado"},{"sku":"MN-008","nome":"Graxa alta temperatura (kg)","categoria":"Manutenção","classe":"C","custo":74.0000,"lead":8,"estoque":19.0000,"consumoAnual":335.5785,"valorAnual":24832.8090,"share":0.1154,"acum":99.6706,"mediaDia":0.9194,"desvioDia":0.1268,"es":0.5919,"pp":7.9471,"cob":20.6658,"status":"Adequado"},{"sku":"MN-009","nome":"Disco corte refratário 350mm","categoria":"Manutenção","classe":"C","custo":125.0000,"lead":10,"estoque":12.0000,"consumoAnual":147.4578,"valorAnual":18432.2250,"share":0.0857,"acum":99.7562,"mediaDia":0.4040,"desvioDia":0.0559,"es":0.2916,"pp":4.3315,"cob":29.7034,"status":"Adequado"},{"sku":"EP-008","nome":"Óculos sobreposição grau","categoria":"EPI","classe":"C","custo":24.9000,"lead":6,"estoque":28.0000,"consumoAnual":700.2407,"valorAnual":17435.9934,"share":0.0810,"acum":99.8373,"mediaDia":1.9185,"desvioDia":0.2497,"es":1.0094,"pp":12.5202,"cob":14.5950,"status":"Adequado"},{"sku":"MN-007","nome":"Filtro ar-condicionado painel","categoria":"Manutenção","classe":"C","custo":58.0000,"lead":7,"estoque":24.0000,"consumoAnual":240.1528,"valorAnual":13928.8624,"share":0.0647,"acum":99.9020,"mediaDia":0.6580,"desvioDia":0.0897,"es":0.3916,"pp":4.9973,"cob":36.4768,"status":"Adequado"},{"sku":"EP-007","nome":"Colete refletivo classe 2","categoria":"EPI","classe":"C","custo":22.0000,"lead":5,"estoque":42.0000,"consumoAnual":443.3745,"valorAnual":9754.2390,"share":0.0453,"acum":99.9473,"mediaDia":1.2147,"desvioDia":0.1811,"es":0.6681,"pp":6.7417,"cob":34.5757,"status":"Adequado"},{"sku":"EP-006","nome":"Máscara PFF2 com válvula","categoria":"EPI","classe":"C","custo":4.6000,"lead":4,"estoque":290.0000,"consumoAnual":1224.9969,"valorAnual":5634.9857,"share":0.0262,"acum":99.9735,"mediaDia":3.3562,"desvioDia":0.4281,"es":1.4127,"pp":14.8373,"cob":86.4084,"status":"Excesso"},{"sku":"MN-010","nome":"Mangueira ar comprimido (m)","categoria":"Manutenção","classe":"C","custo":18.5000,"lead":5,"estoque":110.0000,"consumoAnual":240.7231,"valorAnual":4453.3774,"share":0.0207,"acum":99.9942,"mediaDia":0.6595,"desvioDia":0.0899,"es":0.3317,"pp":3.6293,"cob":166.7891,"status":"Excesso"},{"sku":"EP-003","nome":"Protetor auricular plug","categoria":"EPI","classe":"C","custo":2.8000,"lead":3,"estoque":450.0000,"consumoAnual":443.2159,"valorAnual":1241.0045,"share":0.0058,"acum":100.0000,"mediaDia":1.2143,"desvioDia":0.1670,"es":0.4773,"pp":4.1202,"cob":370.5869,"status":"Excesso"}];
+    const BENCH = {"rows":100000,"skus":48,"parseMs":24.72,"computeMs":3.49,"totalMs":28.21,"rowsPerSec":3545109.05};
+    const fmtBRL = v => Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+    const fmtNum = (v,d=1) => Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    document.getElementById('b-rows').textContent = BENCH.rows.toLocaleString('pt-BR');
+    document.getElementById('b-total').textContent = fmtNum(BENCH.totalMs, 1) + ' ms';
+    document.getElementById('b-rate').textContent = Math.round(BENCH.rowsPerSec).toLocaleString('pt-BR') + ' linhas/s';
+    document.getElementById('b-comp').textContent = fmtNum(BENCH.computeMs, 1) + ' ms';
+
+    const fCat = document.getElementById('f-cat');
+    [...new Set(DATA.map(r => r.categoria))].sort().forEach(c => {
+      const o = document.createElement('option'); o.value = c; o.textContent = c; fCat.appendChild(o);
+    });
+    const els = ['f-search','f-cls','f-cat','f-st','f-z','f-lt'].map(id => document.getElementById(id));
+
+    function recalc(){
+      const z = Number(document.getElementById('f-z').value);
+      const ltMult = Number(document.getElementById('f-lt').value);
+      const q = document.getElementById('f-search').value.trim().toLowerCase();
+      const cls = document.getElementById('f-cls').value;
+      const cat = fCat.value;
+      const stF = document.getElementById('f-st').value;
+      const sim = DATA.map(r => {
+        const lt = r.lead * ltMult;
+        const es = z * r.desvioDia * Math.sqrt(lt);
+        const pp = r.mediaDia * lt + es;
+        let status = 'Adequado';
+        if (r.mediaDia > 0) {
+          if (r.estoque < es) status = 'Crítico';
+          else if (r.estoque <= pp) status = 'Repor';
+          else if (r.cob > Math.max(60, lt * 6)) status = 'Excesso';
+        }
+        return { ...r, ltSim: lt, esSim: es, ppSim: pp, statusSim: status };
+      });
+      return sim.filter(r =>
+        (!q || r.sku.toLowerCase().includes(q) || r.nome.toLowerCase().includes(q)) &&
+        (cls === 'all' || r.classe === cls) &&
+        (cat === 'all' || r.categoria === cat) &&
+        (stF === 'all' || r.statusSim === stF)
+      );
+    }
+
+    function renderPareto(rows){
+      const top = rows.slice(0, 20);
+      if(!top.length){ document.getElementById('pareto').innerHTML = '<p class="sub">Sem itens no filtro.</p>'; return; }
+      const W=960, H=250, pL=42, pR=42, pT=18, pB=46, pw=W-pL-pR, ph=H-pT-pB;
+      const maxV = Math.max(...top.map(r=>r.valorAnual), 1);
+      const slot = pw / top.length, bw = Math.min(34, slot*0.72);
+      const colors = {A:'#4338ca', B:'#0284c7', C:'#64748b'};
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gráfico de Pareto Curva ABC">`;
+      [80,95].forEach(pct => {
+        const y = pT + ph * (1 - pct/100);
+        svg += `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="#ea580c" stroke-dasharray="4 4" stroke-width="1" opacity=".6"/>`;
+        svg += `<text x="${W-pR+4}" y="${y+4}" font-size="11" fill="#ea580c" font-weight="700">${pct}%</text>`;
+      });
+      const pts = [];
+      top.forEach((r,i) => {
+        const cx = pL + i*slot + slot/2;
+        const bh = ph * (r.valorAnual / maxV);
+        svg += `<rect x="${cx-bw/2}" y="${pT+ph-bh}" width="${bw}" height="${bh}" fill="${colors[r.classe]}"><title>${esc(r.sku+' '+r.nome)} — ${fmtBRL(r.valorAnual)} (${fmtNum(r.acum)}% acum.)</title></rect>`;
+        svg += `<text x="${cx}" y="${H-28}" text-anchor="end" transform="rotate(-35 ${cx} ${H-28})" font-size="10" fill="#58657e">${esc(r.sku)}</text>`;
+        pts.push(`${cx.toFixed(1)},${(pT + ph*(1 - r.acum/100)).toFixed(1)}`);
+      });
+      svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#ea580c" stroke-width="2.5"/>`;
+      top.forEach((r,i) => {
+        const [x,y] = pts[i].split(',');
+        svg += `<circle cx="${x}" cy="${y}" r="3" fill="#ea580c"/>`;
+      });
+      svg += '</svg>';
+      document.getElementById('pareto').innerHTML = svg;
+    }
+
+    function render(){
+      const rows = recalc();
+      const cA = rows.filter(r=>r.classe==='A').length;
+      const cB = rows.filter(r=>r.classe==='B').length;
+      const cC = rows.filter(r=>r.classe==='C').length;
+      const act = rows.filter(r=>r.statusSim==='Crítico'||r.statusSim==='Repor').length;
+      const totalV = rows.reduce((a,r)=>a+r.valorAnual,0);
+      document.getElementById('k-a').textContent = cA;
+      document.getElementById('k-b').textContent = cB;
+      document.getElementById('k-c').textContent = cC;
+      document.getElementById('k-act').textContent = act;
+      document.getElementById('k-val').textContent = 'Consumo anual: ' + fmtBRL(totalV);
+      document.getElementById('row-count').textContent = rows.length + ' SKUs';
+      renderPareto(rows);
+      document.getElementById('tbody').innerHTML = rows.map(r => `<tr>
+        <td><strong>${esc(r.sku)}</strong></td>
+        <td>${esc(r.nome)}</td>
+        <td>${esc(r.categoria)}</td>
+        <td><span class="pill cls-${r.classe}">Classe ${r.classe}</span></td>
+        <td class="num">${fmtBRL(r.valorAnual)}</td>
+        <td class="num">${fmtNum(r.acum,1)}%</td>
+        <td class="num">${fmtNum(r.esSim,1)}</td>
+        <td class="num"><strong>${fmtNum(r.ppSim,1)}</strong></td>
+        <td class="num">${fmtNum(r.estoque,1)}</td>
+        <td class="num">${fmtNum(r.cob,0)} d</td>
+        <td><span class="pill st-${esc(r.statusSim)}">${esc(r.statusSim)}</span></td>
+      </tr>`).join('') || '<tr><td colspan="11" style="color:var(--muted);padding:14px">Nenhum item neste filtro.</td></tr>';
+    }
+
+    document.getElementById('btn-csv').addEventListener('click', () => {
+      const rows = recalc();
+      const head = ['SKU','Item','Categoria','Classe','Valor Anual','% Acumulado','Estoque Seguranca','Ponto Pedido','Estoque Atual','Cobertura (d)','Status'];
+      const escCsv = v => { const s=String(v??''); return /[;"\n\r]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+      const lines = [head, ...rows.map(r => [r.sku,r.nome,r.categoria,r.classe,r.valorAnual.toFixed(2).replace('.',','),r.acum.toFixed(2).replace('.',','),r.esSim.toFixed(1).replace('.',','),r.ppSim.toFixed(1).replace('.',','),r.estoque.toFixed(1).replace('.',','),r.cob.toFixed(0),r.statusSim])];
+      const blob = new Blob(['\uFEFF'+lines.map(l=>l.map(escCsv).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'curva-abc-simulada.csv'; a.click();
+    });
+    els.forEach(el => el.addEventListener('input', render));
+    els.forEach(el => el.addEventListener('change', render));
+    render();
+  </script>
+</body>
+</html>

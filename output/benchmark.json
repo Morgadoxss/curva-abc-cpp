@@ -1,0 +1,12 @@
+{
+  "rows_processed": 100000,
+  "sku_count": 48,
+  "parse_ms": 24.72,
+  "compute_ms": 3.49,
+  "total_ms": 28.21,
+  "rows_per_sec": 3545109.05,
+  "service_level_z": 1.65,
+  "class_a": 12,
+  "class_b": 12,
+  "class_c": 24
+}
